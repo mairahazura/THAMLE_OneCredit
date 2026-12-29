@@ -3,6 +3,7 @@
 Needs Postgres running ('just up').
 """
 
+import hashlib
 import os
 import psycopg
 import pytest
@@ -33,7 +34,20 @@ def conn(test_database_url):
         conn.commit()
         yield conn
 
+class FakeEmbedder:
+    """Deterministic stand-in for the model: fast, and records what it was asked to embed."""
 
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def __call__(self, text: str) -> list[float]:
+        self.calls.append(text)
+        seed = hashlib.sha256(text.encode()).digest()
+        return [(seed[i % len(seed)] - 128) / 128 for i in range(384)]
+
+@pytest.fixture
+def embed() -> FakeEmbedder:
+    return FakeEmbedder()
 
 
 

@@ -1,10 +1,11 @@
 """The upsert must give the right company row whatever order, and however often, events arrive.
 
-Needs Postgres running 'just up'."""
+Needs Postgres running (`just up`).
+"""
 
 import random
 from datetime import UTC, datetime, timedelta
-from pathlib import Path 
+from pathlib import Path
 
 import pytest
 
@@ -14,6 +15,7 @@ from app.events import Event, parse_event
 FEED = Path(__file__).parent.parent / "data" / "feed.jsonl"
 T0 = datetime(2026, 8, 14, 1, 0, tzinfo=UTC)
 REG = "SYN-000001"
+
 
 def event(minutes: int | None = 0, kind="upsert", **fields) -> Event:
     defaults = {
@@ -48,8 +50,8 @@ def count(conn) -> int:
     return conn.execute("SELECT count(*) FROM companies").fetchone()[0]
 
 
+# --- basics ---------------------------------------------------------------------------
 
-#--- basics ----------
 
 def test_new_company_is_inserted(conn):
     apply(conn, event())
@@ -65,8 +67,8 @@ def test_duplicate_event_changes_nothing(conn):
     assert row(conn)["nature_of_business"] == "Cafes in Klang Valley"
 
 
+# --- ordering -------------------------------------------------------------------------
 
-#--- ordering ----------
 
 def test_newer_event_wins(conn):
     apply(conn, event(0), event(10, nature_of_business="Bakery in Shah Alam"))
@@ -97,9 +99,9 @@ def test_older_event_arriving_late_fills_gaps(conn):
 
 @pytest.mark.xfail(strict=True, reason="known limitation, see DESIGN.md: no per-field timestamps")
 def test_known_limitation_two_late_events_filling_the_same_gap(conn):
-# Newest event (t=20) has no description. Two older ones arrive after it, oldest first.
-# Ideal answer: the t=10 description, the newest one that has a value. We keep t=0's,
-# because once a gap is filled, a later "older" event can’t tell it is newer than the filler.
+    # Newest event (t=20) has no description. Two older ones arrive after it, oldest first.
+    # Ideal answer: the t=10 description, the newest one that has a value. We keep t=0's,
+    # because once a gap is filled, a later "older" event can't tell it is newer than the filler.
     apply(
         conn,
         event(20, nature_of_business=None),
@@ -109,7 +111,8 @@ def test_known_limitation_two_late_events_filling_the_same_gap(conn):
     assert row(conn)["nature_of_business"] == "Newer description"
 
 
-#--- missing timestamps ------------
+# --- missing timestamps ---------------------------------------------------------------
+
 
 def test_event_without_timestamp_still_creates_the_company(conn):
     apply(conn, event(None))
@@ -127,7 +130,8 @@ def test_timestamped_event_overwrites_untimestamped_data(conn):
     assert row(conn)["nature_of_business"] == "Cafes in Klang Valley"
 
 
-#--- struck off -------------------
+# --- struck off -----------------------------------------------------------------------
+
 
 def test_struck_off_marks_status_and_keeps_details(conn):
     apply(conn, event(0), event(10, kind="struck_off"))
@@ -148,7 +152,8 @@ def test_newer_upsert_after_struck_off_reactivates(conn):
     assert row(conn)["status"] == "active"
 
 
-#--- rejected messages -------------
+# --- rejected messages ----------------------------------------------------------------
+
 
 def test_rejected_message_is_kept(conn):
     save_rejected(conn, b"\xff not json", "not valid JSON", "abc123")
@@ -158,13 +163,12 @@ def test_rejected_message_is_kept(conn):
     assert reason == "not valid JSON"
 
 
+# --- the real feed --------------------------------------------------------------------
 
-#--- the real feed ---------
 
 def feed_events() -> list[Event]:
     lines = FEED.read_text(encoding="utf-8").splitlines()
     return [e for e in map(parse_event, (line.encode() for line in lines)) if isinstance(e, Event)]
-
 
 
 def snapshot(conn) -> list[tuple]:
@@ -183,12 +187,10 @@ def test_whole_feed_gives_2000_companies_and_replay_changes_nothing(conn):
     assert snapshot(conn) == first
 
 
-
 def test_arrival_order_does_not_change_the_result(conn):
     events = feed_events()
     apply(conn, *events)
     in_feed_order = snapshot(conn)
-
 
     shuffled = events[:]
     random.Random(42).shuffle(shuffled)
