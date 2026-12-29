@@ -74,6 +74,7 @@ def upsert_event(conn: psycopg.Connection, event: Event) -> None:
 
 def save_rejected(conn: psycopg.Connection, body: bytes, reason: str, message_id: str | None) -> None:
     conn.execute(
-        "INSERT INTO rejected_events (message_id, body, reason) VALUES (%s, %s, %s)",
+        "INSERT INTO rejected_events (message_id, body, reason) VALUES (%s, %s, %s)"
+        " ON CONFLICT (message_id) DO NOTHING",
         (message_id, body, reason),
     )

@@ -25,3 +25,7 @@ CREATE TABLE IF NOT EXISTS rejected_events (
     reason text NOT NULL,
     received_at timestamptz NOT NULL DEFAULT now()
 );
+
+--- A message redelivered after it was rejected is stored once, not once per delivery.
+
+CREATE UNIQUE INDEX IF NOT EXISTS rejected_events_message_id ON rejected_events (message_id);

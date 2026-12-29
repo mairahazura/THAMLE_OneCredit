@@ -17,3 +17,11 @@ down:
 # Replay the registry feed onto the company-events queue.
 publish:
     uv run python -m producer.publish
+
+# Run the consumer: reads company-events into Postgres. Ctrl+C to stop
+consume:
+    uv run python -m app.consumer
+
+# Run the tests (needs 'just up').
+test:
+    uv run pytest -q
