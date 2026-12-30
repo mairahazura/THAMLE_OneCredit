@@ -25,3 +25,7 @@ consume:
 # Run the tests (needs 'just up').
 test:
     uv run pytest -q
+
+# Run the API on https://localhost:8000 (docs at /docs). Ctrl+C to stop.
+serve:
+    uv run uvicorn app.api:app --port 8000

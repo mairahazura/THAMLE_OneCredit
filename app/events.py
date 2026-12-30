@@ -47,7 +47,7 @@ def parse_event(body: bytes) -> Event | Rejected:
         return Rejected(f"unknown event type: {event_type!r}")
     
     # 3: Registration number is important
-    registration_number = _normalise_registration(raw.get("registrationNumber"))
+    registration_number = normalise_registration(raw.get("registrationNumber"))
     if registration_number is None:
         return Rejected("bad registration number")
 
@@ -70,7 +70,7 @@ def parse_event(body: bytes) -> Event | Rejected:
         state=_clean_state(data.get("state")),
     )
 
-def _normalise_registration(value: Any) -> str | None:
+def normalise_registration(value: Any) -> str | None:
     """e.g.: ' syn-001777 ' -> 'SYN-001777'. None if it isn't a valid registration number."""
     if not isinstance(value, str):
         return None
