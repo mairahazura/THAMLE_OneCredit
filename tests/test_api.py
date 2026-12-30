@@ -193,3 +193,9 @@ def test_readme_example_and_latency_on_the_real_feed(conn, client):
         assert client.get(f"/companies/{reg}/similar").status_code == 200
         timings.append(time.perf_counter() - started)
     assert statistics.median(timings) < 0.1, f"median {statistics.median(timings) * 1000:.0f} ms"
+
+# --- web load ----
+def test_home_redirects_to_the_docs(conn, client):
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/docs"

@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 import psycopg
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, ConfigDict
@@ -144,6 +144,10 @@ def create_app(db_url: str | None = None) -> FastAPI:
     @app.exception_handler(psycopg.errors.UndefinedTable)
     async def handle_not_set_up(request: Request, exc:psycopg.errors.UndefinedTable) -> JSONResponse:
         return error_response(503, "not_ready", "No company data yet. Start the consumer first ('just consume').")
+
+    @app.get("/", include_in_schema=False)
+    def home() -> RedirectResponse:
+        return RedirectResponse("/docs")
 
     @app.get("/healthz")
     def healthz(request: Request) -> dict[str, str]:
